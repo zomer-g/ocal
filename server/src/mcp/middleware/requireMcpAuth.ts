@@ -1,15 +1,35 @@
+import crypto from 'node:crypto';
 import type { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 import { db } from '../../config/database.js';
-import { mcpJwtSecret, MCP_JWT_AUDIENCE, mcpUrl } from '../config.js';
+import {
+  mcpJwtSecret,
+  MCP_JWT_AUDIENCE,
+  mcpUrl,
+  mcpServiceToken,
+  SERVICE_GATEWAY_USER_ID,
+} from '../config.js';
 
 export interface McpApiUser {
   id: string;
   email: string;
   name: string | null;
   tier: string;
+  // null for the service-token principal, which is not tied to an OAuth client.
   monthly_quota: number | null;
-  client_id: string;
+  client_id: string | null;
+}
+
+/**
+ * Constant-time secret comparison. Returns false on any length mismatch (which
+ * crypto.timingSafeEqual would otherwise throw on) so callers never leak
+ * timing information about the expected token's length.
+ */
+function timingSafeEqual(a: string, b: string): boolean {
+  const ab = Buffer.from(a);
+  const bb = Buffer.from(b);
+  if (ab.length !== bb.length) return false;
+  return crypto.timingSafeEqual(ab, bb);
 }
 
 declare global {
@@ -43,6 +63,25 @@ export async function requireMcpAuth(req: Request, res: Response, next: NextFunc
     return;
   }
   const token = header.slice('bearer '.length).trim();
+
+  // ── Service-token path (M2M bypass, runs before JWT verification) ─────────
+  // When MCP_SERVICE_TOKEN is configured and the presented Bearer matches it,
+  // authenticate as the fixed service-gateway principal. This is a parallel
+  // path to OAuth, not a replacement: human users still log in via Google.
+  // Guarded on a non-empty secret so an unset var can never authenticate an
+  // empty/whitespace token. See docs/mcp-service-token.md.
+  if (mcpServiceToken && timingSafeEqual(token, mcpServiceToken)) {
+    req.apiUser = {
+      id: SERVICE_GATEWAY_USER_ID,
+      email: 'service@discovery-gateway',
+      name: 'Discovery Gateway (service)',
+      tier: 'service',
+      monthly_quota: null,
+      client_id: null,
+    };
+    next();
+    return;
+  }
 
   let claims: AccessTokenClaims;
   try {

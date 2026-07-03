@@ -28,6 +28,10 @@ services:
         sync: false
       - key: ADMIN_EMAILS
         sync: false
+      # Shared secret for the cross-search gateway's M2M /mcp access. Set to the
+      # same value the gateway uses for this source. docs/mcp-service-token.md
+      - key: MCP_SERVICE_TOKEN
+        sync: false
       - key: OPENAI_API_KEY
         sync: false
       - key: DEEPSEEK_API_KEY
