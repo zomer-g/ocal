@@ -12,6 +12,10 @@ const envSchema = z.object({
   REDIS_URL: z.string().default('redis://localhost:6379'),
 
   JWT_SECRET: z.string().min(16),
+  // Shared machine-to-machine secret that lets the "חיפוש רוחבי" gateway query
+  // /mcp without an interactive Google login (see docs/mcp-service-token.md).
+  // Empty => the service-token bypass is disabled entirely and only OAuth works.
+  MCP_SERVICE_TOKEN: z.string().default(''),
   GOOGLE_CLIENT_ID: z.string().default(''),
   GOOGLE_CLIENT_SECRET: z.string().default(''),
   ADMIN_EMAILS: z.string().default(''),
