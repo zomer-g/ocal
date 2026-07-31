@@ -1,13 +1,36 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Calendar, Menu, X } from 'lucide-react';
 import { useSiteContent } from '@/hooks/useContent';
+import { MigrationBanner } from './MigrationBanner';
 
 export function Header() {
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
   const { data: content } = useSiteContent();
   const siteName = content?.header?.siteName ?? 'יומן לעם';
+
+  // Expose the live header height so sticky sub-headers can offset below it
+  // (the migration banner makes the header taller, and taller still when it wraps).
+  const headerRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = headerRef.current;
+    if (!el) return;
+    const measure = () => {
+      document.documentElement.style.setProperty(
+        '--header-h',
+        `${el.getBoundingClientRect().height}px`
+      );
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    window.addEventListener('resize', measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, []);
 
   // Family contract: nav items are text-only — no per-link icons. The brand
   // icon (Calendar next to "יומן לעם") stays. Aligns with OCOI and OVER.
@@ -20,7 +43,9 @@ export function Header() {
   ];
 
   return (
-    <header className="bg-primary-800 sticky top-0 z-50">
+    <header ref={headerRef} className="bg-primary-800 sticky top-0 z-50">
+      <MigrationBanner />
+
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-14 sm:h-16">
           <Link to="/" className="flex items-center gap-2 min-w-0">

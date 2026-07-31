@@ -207,7 +207,13 @@ export function SearchPage() {
 
         <div className="mt-4 sm:mt-6 flex gap-6">
           {/* Desktop sidebar filters */}
-          <aside className="w-64 shrink-0 hidden lg:block sticky top-4 self-start max-h-[calc(100vh-6rem)] overflow-y-auto">
+          <aside
+            className="w-64 shrink-0 hidden lg:block sticky self-start overflow-y-auto"
+            style={{
+              top: 'calc(var(--header-h, 4rem) + 1rem)',
+              maxHeight: 'calc(100vh - var(--header-h, 4rem) - 2rem)',
+            }}
+          >
             <FilterPanel />
           </aside>
 

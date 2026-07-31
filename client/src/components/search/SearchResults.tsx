@@ -101,7 +101,10 @@ export function SearchResults({ events, total, expenses, expensesTotal, sortDire
           const rows = grouped.get(date) ?? [];
           return (
             <div key={date}>
-              <div className="flex items-center justify-between mb-2 sticky top-16 bg-gray-50 py-1 z-10">
+              <div
+                className="flex items-center justify-between mb-2 sticky bg-gray-50 py-1 z-10"
+                style={{ top: 'var(--header-h, 4rem)' }}
+              >
                 <h2 className="text-sm font-semibold text-gray-700">
                   {formatHebrewDate(date)}
                 </h2>
